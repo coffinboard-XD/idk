@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>XD - Roblox 富文本生成器</title>
+<!-- Google Fonts: import all fonts used in the preview fontMap -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&family=Inconsolata:wght@400;700&family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Cinzel:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;1,400;1,700&family=Michroma&family=Jura:wght@400;700&family=Luckiest+Guy&family=Bangers&family=Creepster&family=Denk+One&family=Fondamento:ital,wght@0,400;0,700;1,400;1,700&family=Fredoka:wght@400;600;700&family=Kalam:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,400;0,700;1,400;1,700&family=Oswald:wght@400;700&family=Patrick+Hand&family=Permanent+Marker&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Roboto+Mono:wght@400;700&family=Special+Elite&family=Titillium+Web:ital,wght@0,400;0,700;1,400;1,700&family=Ubuntu:ital,wght@0,400;0,700;1,400;1,700&family=Amatic+SC:wght@400;700&family=Press+Start+2P&family=Indie+Flower&family=Josefin+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Grenze+Gotisch:wght@400;700&family=Sarpanch:wght@400;700&family=Roboto+Condensed:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<!-- Fallback fonts that are rarely previewed directly; loaded on-demand only -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Bodoni+Moda:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: linear-gradient(160deg, #ffffff 0%, #eaf4ff 55%, #d6eaff 100%);
+    --panel: #ffffff;
+    --panel-2: #eef5ff;
+    --accent: #2f80ed;
+    --accent-2: #56ccf2;
+    --text: #1f2d3d;
+    --muted: #5b6b7b;
+    --border: #d6e4f0;
+    --code-bg: #f4f9fd;
+    --tag: #2f80ed;
+    --attr: #1aa3a3;
+    --string: #c0392b;
+    --comment: #aab7c4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  /* Light blue gradient backdrop */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(160deg, rgba(47,128,237,0.05) 0%, rgba(86,204,242,0.04) 50%, rgba(255,255,255,0.02) 100%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #e8f3ff 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(47,128,237,0.06);
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(47,128,237,0.07) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(86,204,242,0.06) 0%, transparent 50%);
+    animation: drift 20s ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-3%, 2%); }
+  }
+  .header h1 {
+    font-size: 4.5rem;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .header p {
+    color: var(--muted);
+    margin-top: 6px;
+    position: relative;
+    z-index: 1;
+    font-size: 0.95rem;
+  }
+
+  /* ===== Layout ===== */
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 900px) {
+    .container { grid-template-columns: 1fr; padding: 16px; }
+  }
+
+  /* ===== Panels ===== */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .panel h2 {
+    font-size: 1.15rem;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .panel h2 .icon { font-size: 1.3rem; }
+
+  /* ===== Form Controls ===== */
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  .form-group input[type="text"],
+  .form-group input[type="number"],
+  .form-group select {
+    width: 100%;
+    padding: 8px 12px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+  }
+  .form-group input:focus,
+  .form-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(47,128,237,0.12);
+  }
+
+  /* Color input */
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .color-row input[type="color"] {
+    width: 44px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    padding: 2px;
+  }
+  .color-row input[type="text"] {
+    flex: 1;
+  }
+
+  /* Gradient stops */
+  .gradient-stops {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    background: rgba(47,128,237,0.03);
+    border: 1px dashed rgba(47,128,237,0.18);
+    border-radius: 8px;
+  }
+  .preset-label {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .btn-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 4px;
+    font-size: 0.74rem;
+    border: 1px solid rgba(47,128,237,0.25);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .btn-preset:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-preset:hover .preset-swatch {
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.6);
+  }
+  .preset-swatch {
+    display: inline-block;
+    width: 22px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.12);
+    flex: 0 0 auto;
+    transition: box-shadow 0.15s;
+  }
+  .gradient-stop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gradient-stop input[type="color"] {
+    width: 36px;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: none;
+    cursor: pointer;
+    padding: 2px;
+  }
+  .gradient-stop input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  .gradient-stop .stop-pos {
+    width: 40px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .gradient-stop button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+  }
+  .gradient-stop button:hover { opacity: 1; }
+
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(47,128,237,0.3); }
+  .btn-secondary {
+    background: #ffffff;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-small {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  /* Checkbox */
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .checkbox-group input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+  }
+  .checkbox-group label {
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* ===== Preview ===== */
+  .preview-box {
+    background: #1a1a2e;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 36px 24px 28px;
+    text-align: center;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.06);
+    transition: background 0.3s ease;
+  }
+  .preview-box .preview-text {
+    font-size: 2.2rem;
+    font-weight: bold;
+    word-break: break-all;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    letter-spacing: 0.5px;
+    transition: none;
+    /* Use swap so text is visible immediately with fallback while web font loads */
+    font-display: swap;
+  }
+  /* Per-character gradient spans */
+  .preview-box .preview-text .ch {
+    display: inline;
+    font-family: inherit;
+  }
+  /* Preview info bar */
+  .preview-info {
+    margin-top: 12px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .preview-info .info-chip {
+    background: rgba(47,128,237,0.06);
+    border: 1px solid rgba(47,128,237,0.15);
+    padding: 2px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .preview-info .info-chip.warn {
+    background: rgba(230,126,34,0.08);
+    border-color: rgba(230,126,34,0.25);
+    color: #d35400;
+  }
+  .preview-info .info-chip.error {
+    background: rgba(231,76,60,0.08);
+    border-color: rgba(231,76,60,0.25);
+    color: #c0392b;
+  }
+  /* Font preview strip */
+  .font-preview-strip {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-x: auto;
+  }
+  .font-preview-strip .fp-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .font-preview-strip .fp-sample {
+    font-size: 1rem;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: default;
+    flex-shrink: 0;
+  }
+  .font-preview-strip .fp-sample:hover {
+    border-color: var(--accent);
+    background: rgba(47,128,237,0.04);
+  }
+  .font-preview-strip .fp-sample.active {
+    border-color: var(--accent);
+    background: rgba(47,128,237,0.06);
+    font-weight: 600;
+  }
+  /* Preview background toggle */
+  .preview-bg-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    z-index: 10;
+  }
+  .preview-bg-toggle button {
+    background: rgba(255,255,255,0.85);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.7rem;
+    transition: all 0.2s;
+    backdrop-filter: blur(4px);
+  }
+  .preview-bg-toggle button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .preview-bg-toggle button.active {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  /* Zoom controls */
+  .preview-zoom {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    display: flex;
+    gap: 3px;
+    z-index: 10;
+  }
+  .preview-zoom button {
+    background: rgba(255,255,255,0.85);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    width: 24px;
+    height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    backdrop-filter: blur(4px);
+  }
+  .preview-zoom button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  /* Smooth transition for color changes */
+  .preview-box .preview-text .ch {
+    transition: color 0.05s linear;
+  }
+
+  /* ===== Output Code ===== */
+  .output-section {
+    grid-column: 1 / -1;
+  }
+  .output-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .output-tab {
+    padding: 6px 14px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--muted);
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .output-tab:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .output-tab.active {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .code-block {
+    background: #fafbfe;
+    border: 1px solid var(--border);
+    border-radius: 0 8px 8px 8px;
+    padding: 16px 20px;
+    font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 400px;
+    overflow-y: auto;
+    position: relative;
+  }
+  .code-block .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .code-block:hover .copy-btn { opacity: 1; }
+  .code-block .copy-btn.copied { background: #00b894; }
+
+  /* Syntax highlighting */
+  .syntax-tag { color: var(--tag); }
+  .syntax-attr { color: var(--attr); }
+  .syntax-string { color: var(--string); }
+  .syntax-comment { color: var(--comment); font-style: italic; }
+
+  
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #00b894;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    box-shadow: 0 4px 12px rgba(0,184,148,0.3);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ===== Tips ===== */
+  .tips {
+    background: rgba(47,128,237,0.04);
+    border: 1px solid rgba(47,128,237,0.15);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 16px;
+  }
+  .tips h3 {
+    font-size: 0.9rem;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .tips ul {
+    list-style: none;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .tips ul li {
+    padding: 3px 0;
+    padding-left: 16px;
+    position: relative;
+  }
+  .tips ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #f0f0f5; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb { background: #c8cdd6; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* ===== Save / Load Panel ===== */
+  .save-row { display: flex; gap: 8px; align-items: stretch; }
+  .save-row input[type="text"] { flex: 1; }
+  .save-hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .save-list { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+  .save-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #f7f8fc; border: 1px solid var(--border); border-radius: 8px; }
+  .save-item .save-name { flex: 1; font-size: 0.85rem; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .save-item .save-time { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+  .save-item .btn-mini { padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; border: none; }
+  .btn-load { background: var(--accent); color: #fff; }
+  .btn-load:hover { background: var(--accent2); }
+  .btn-del { background: #fde2e2; color: #c0392b; }
+  .btn-del:hover { background: #fbc4c4; }
+  .save-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .save-actions .btn { flex: 1; min-width: 120px; }
+  .empty-tip { font-size: 0.8rem; color: var(--muted); text-align: center; padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>XD</h1>
+</div>
+
+<div class="container">
+
+  <!-- ===== LEFT COLUMN: Text & Segments ===== -->
+  <div>
+    <!-- Basic Settings -->
+    <div class="panel">
+      <h2><span class="icon">⚙️</span> 基础设置</h2>
+      <div class="form-group">
+        <label>文本内容</label>
+        <input type="text" id="baseText" value="hello" placeholder="输入要显示的文本..." />
+      </div>
+      <div class="form-group">
+        <label>字体 (Font)</label>
+        <select id="baseFont">
+          <option value="">默认字体</option>
+          <option value="ComicNeueAngular">Cartoon (Comic Neue Angular)</option>
+          <option value="Inconsolata">Code (Inconsolata)</option>
+          <option value="Balthazar">Fantasy (Balthazar)</option>
+          <option value="HighwayGothic">Highway (Highway Gothic)</option>
+          <option value="Zekton">SciFi (Zekton)</option>
+          <option value="SourceSansPro">Source Sans Pro</option>
+          <option value="Arimo">Arimo</option>
+          <option value="AccanthisADFStd">Bodoni (Accanthis ADF Std)</option>
+          <option value="Guru">Garamond (Guru)</option>
+          <option value="Montserrat">Montserrat</option>
+          <option value="Michroma">Michroma</option>
+          <option value="Jura">Jura</option>
+          <option value="LuckiestGuy">Luckiest Guy</option>
+          <option value="RomanAntique">Antique (Roman Antique)</option>
+          <option value="Bangers">Bangers</option>
+          <option value="Creepster">Creepster</option>
+          <option value="DenkOne">Denk One</option>
+          <option value="Fondamento">Fondamento</option>
+          <option value="FredokaOne">Fredoka One</option>
+          <option value="Kalam">Kalam</option>
+          <option value="Merriweather">Merriweather</option>
+          <option value="Nunito">Nunito</option>
+          <option value="Oswald">Oswald</option>
+          <option value="PatrickHand">Patrick Hand</option>
+          <option value="PermanentMarker">Permanent Marker</option>
+          <option value="Roboto">Roboto</option>
+          <option value="RobotoMono">Roboto Mono</option>
+          <option value="SpecialElite">Special Elite</option>
+          <option value="TitilliumWeb">Titillium Web</option>
+          <option value="Ubuntu">Ubuntu</option>
+          <option value="AmaticSC">Amatic SC</option>
+          <option value="PressStart2P">Arcade (Press Start 2P)</option>
+          <option value="IndieFlower">Indie Flower</option>
+          <option value="JosefinSans">Josefin Sans</option>
+          <option value="GrenzeGotisch">Grenze Gotisch</option>
+          <option value="Sarpanch">Sarpanch</option>
+          <option value="RobotoCondensed">Roboto Condensed</option>
+          <option value="LegacyArial">Legacy (Arial)</option>
+          <option value="BuilderSans">Builder Sans</option>
+          <option value="BuilderMono">Builder Mono</option>
+          <option value="BuilderExtended">Builder Extended</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>字体 Asset ID（可选，用于自定义/市场字体修复）</label>
+        <input type="text" id="baseFontId" placeholder="如: rbxassetid://16658237174 或纯数字ID" />
+        <p style="font-size:0.72rem;color:var(--muted);margin-top:3px;">⚠️ 当字体在大厅/游戏中不显示时，填入字体的 Asset ID 可修复 RichText 字体加载 bug</p>
+      </div>
+      <div class="form-group">
+        <label>字体粗细 (Weight)</label>
+        <select id="baseWeight">
+          <option value="">默认</option>
+          <option value="Thin">Thin</option>
+          <option value="ExtraLight">ExtraLight</option>
+          <option value="Light">Light</option>
+          <option value="Regular">Regular</option>
+          <option value="Medium">Medium</option>
+          <option value="SemiBold">SemiBold</option>
+          <option value="Bold">Bold</option>
+          <option value="ExtraBold">ExtraBold</option>
+          <option value="Heavy">Heavy</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>字体大小 (Size)</label>
+        <input type="number" id="baseSize" value="36" min="1" max="100" />
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="baseBold" />
+        <label for="baseBold">粗体 (Bold)</label>
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="baseItalic" />
+        <label for="baseItalic">斜体 (Italic)</label>
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="baseUnderline" />
+        <label for="baseUnderline">下划线 (Underline)</label>
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="baseUppercase" />
+        <label for="baseUppercase">大写 (Uppercase)</label>
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="baseStrikethrough" />
+        <label for="baseStrikethrough">删除线 (Strikethrough)</label>
+      </div>
+    </div>
+
+    <!-- Gradient Settings -->
+    <div class="panel">
+      <h2><span class="icon">🌈</span> 文字渐变颜色</h2>
+      <div class="checkbox-group">
+        <input type="checkbox" id="enableGradient" checked />
+        <label for="enableGradient">启用文字渐变</label>
+      </div>
+      <div id="gradientStops" class="gradient-stops">
+        <!-- stops injected by JS -->
+      </div>
+      <button class="btn btn-secondary btn-small" id="addStopBtn" style="margin-top:10px;">+ 添加色标</button>
+    </div>
+
+    <!-- Stroke Settings -->
+    <div class="panel">
+      <h2><span class="icon">✏️</span> 描边设置 (Stroke)</h2>
+      <div class="checkbox-group">
+        <input type="checkbox" id="enableStroke" checked />
+        <label for="enableStroke">启用描边</label>
+      </div>
+      <div class="form-group">
+        <label>描边颜色</label>
+        <div class="color-row">
+          <input type="color" id="strokeColor" value="#000000" />
+          <input type="text" id="strokeColorHex" value="#000000" placeholder="#000000" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>描边粗细 (Thickness)</label>
+        <input type="number" id="strokeThickness" value="2" min="0" max="20" step="0.5" />
+      </div>
+      <div class="form-group">
+        <label>描边透明度 (Transparency)</label>
+        <input type="range" id="strokeTransparency" value="0" min="0" max="1" step="0.05" />
+        <span id="strokeTranspVal" style="font-size:0.78rem;color:var(--muted);">0</span>
+      </div>
+      <div class="form-group">
+        <label>描边连接样式 (Joins)</label>
+        <select id="strokeJoins">
+          <option value="round">Round (圆角)</option>
+          <option value="bevel">Bevel (斜角)</option>
+          <option value="miter">Miter (尖角)</option>
+        </select>
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="enableStrokeGradient" />
+        <label for="enableStrokeGradient">启用描边渐变（独立色标）</label>
+      </div>
+      <!-- Independent stroke gradient stops -->
+      <div id="strokeGradientPanel" style="display:none; margin-top:10px; padding:10px; background:rgba(47,128,237,0.04); border:1px solid rgba(47,128,237,0.1); border-radius:8px;">
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">描边渐变色标（独立于文字渐变）</p>
+        <div id="strokeGradientStops" class="gradient-stops"></div>
+        <button class="btn btn-secondary btn-small" id="addStrokeStopBtn" style="margin-top:8px;">+ 添加描边色标</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT COLUMN: Segments & Preview ===== -->
+  <div>
+    <!-- Preview -->
+    <div class="panel">
+      <h2><span class="icon">👁️</span> 实时预览</h2>
+      <div class="preview-box" id="previewBox">
+        <div class="preview-bg-toggle">
+          <button data-bg="dark" class="active" title="深色背景">🌑</button>
+          <button data-bg="light" title="浅色背景">☀️</button>
+          <button data-bg="game" title="游戏背景">🎮</button>
+        </div>
+        <!-- Per-character gradient preview -->
+        <div class="preview-text" id="previewText"></div>
+        <!-- Info bar: char count, performance hint -->
+        <div class="preview-info" id="previewInfo"></div>
+      </div>
+      <!-- Font preview strip -->
+      <div class="font-preview-strip" id="fontPreviewStrip"></div>
+    </div>    <!-- Tips -->
+    <div class="tips">
+      <h3>📌 使用提示</h3>
+      <ul>
+        <li>⚠️ 字体有bug不能用</li>
+        <li>⚠️ 文本内容不能有空格和标点符号</li>
+      </ul>
+    </div>
+    <!-- ===== SAVE / LOAD PANEL ===== -->
+    <div class="panel">
+      <h2><span class="icon">💾</span> 保存 / 加载配置</h2>
+      <div class="form-group">
+        <label>配置名称</label>
+        <div class="save-row">
+          <input type="text" id="saveName" placeholder="如：火焰标题-36号" />
+          <button class="btn btn-primary btn-small" id="saveBtn">保存到本地</button>
+        </div>
+        <p class="save-hint">将当前全部设置（文本/字体/渐变色标/描边/预览背景等）保存至浏览器本地，随时可一键恢复。</p>
+      </div>
+      <div class="save-list" id="saveList"></div>
+      <div class="save-actions">
+        <button class="btn btn-secondary btn-small" id="exportBtn">⬇️ 导出为文件</button>
+        <button class="btn btn-secondary btn-small" id="importBtn">⬆️ 从文件导入</button>
+        <button class="btn btn-secondary btn-small" id="restoreLastBtn">↺ 恢复上次自动保存</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none" />
+    </div>
+  </div>
+
+  <!-- ===== OUTPUT SECTION ===== -->
+  <div class="output-section">
+    <div class="panel">
+      <h2><span class="icon">📋</span> 生成代码</h2>
+      <div class="output-tabs">
+        <button class="output-tab active" data-tab="richtext">RichText 标记</button>
+        <button class="output-tab" data-tab="lua">Lua 脚本</button>
+        <button class="output-tab" data-tab="luagradient">Lua + UIStroke 渐变</button>
+      </div>
+      <div class="code-block" id="codeOutput">
+        <button class="copy-btn" id="copyBtn">复制</button>
+        <span id="codeContent"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板!</div>
+
+<script>
+// ===== Font Display Name Map =====
+// Roblox RichText 的 face 属性和 Font.fromName() 需要使用带空格的字体显示名
+// （如 "Source Sans Pro"），而非驼峰名（"SourceSansPro"）
+const fontDisplayName = {
+  'ComicNeueAngular': 'Comic Neue Angular',
+  'Inconsolata': 'Inconsolata',
+  'Balthazar': 'Balthazar',
+  'HighwayGothic': 'Highway Gothic',
+  'Zekton': 'Zekton',
+  'SourceSansPro': 'Source Sans Pro',
+  'Arimo': 'Arimo',
+  'AccanthisADFStd': 'Accanthis ADF Std',
+  'Guru': 'Guru',
+  'Montserrat': 'Montserrat',
+  'Michroma': 'Michroma',
+  'Jura': 'Jura',
+  'LuckiestGuy': 'Luckiest Guy',
+  'RomanAntique': 'Roman Antique',
+  'Bangers': 'Bangers',
+  'Creepster': 'Creepster',
+  'DenkOne': 'Denk One',
+  'Fondamento': 'Fondamento',
+  'FredokaOne': 'Fredoka One',
+  'Kalam': 'Kalam',
+  'Merriweather': 'Merriweather',
+  'Nunito': 'Nunito',
+  'Oswald': 'Oswald',
+  'PatrickHand': 'Patrick Hand',
+  'PermanentMarker': 'Permanent Marker',
+  'Roboto': 'Roboto',
+  'RobotoMono': 'Roboto Mono',
+  'SpecialElite': 'Special Elite',
+  'TitilliumWeb': 'Titillium Web',
+  'Ubuntu': 'Ubuntu',
+  'AmaticSC': 'Amatic SC',
+  'PressStart2P': 'Press Start 2P',
+  'IndieFlower': 'Indie Flower',
+  'JosefinSans': 'Josefin Sans',
+  'GrenzeGotisch': 'Grenze Gotisch',
+  'Sarpanch': 'Sarpanch',
+  'RobotoCondensed': 'Roboto Condensed',
+  'LegacyArial': 'Legacy Arial',
+  'BuilderSans': 'Builder Sans',
+  'BuilderMono': 'Builder Mono',
+  'BuilderExtended': 'Builder Extended',
+};
+
+// ===== State =====
+let gradientStops = [
+  { color: '#ff6b6b', pos: 0 },
+  { color: '#ffd93d', pos: 50 },
+  { color: '#6bcb77', pos: 100 },
+];
+let strokeGradientStops = [
+  { color: '#000000', pos: 0 },
+  { color: '#555555', pos: 50 },
+  { color: '#ffffff', pos: 100 },
+];
+
+// ===== Gradient Presets =====
+// 每个预设: { name, stops:[{color,pos}] }  pos 为 0~100
+const gradientPresets = [
+  { name: '彩虹',   stops: [{color:'#ff3b3b',pos:0},{color:'#ff9a3b',pos:20},{color:'#ffe13b',pos:40},{color:'#3bff5c',pos:60},{color:'#3bcbff',pos:80},{color:'#9b3bff',pos:100}] },
+  { name: '火焰',   stops: [{color:'#2b0000',pos:0},{color:'#ff2a00',pos:35},{color:'#ff8a00',pos:70},{color:'#ffe066',pos:100}] },
+  { name: '海洋',   stops: [{color:'#003b6b',pos:0},{color:'#0077b6',pos:35},{color:'#00b4d8',pos:70},{color:'#90e0ef',pos:100}] },
+  { name: '森林',   stops: [{color:'#1b4332',pos:0},{color:'#2d6a4f',pos:50},{color:'#95d5b2',pos:100}] },
+  { name: '日落',   stops: [{color:'#3a0ca3',pos:0},{color:'#7209b7',pos:33},{color:'#f72585',pos:66},{color:'#ffba08',pos:100}] },
+  { name: '极光',   stops: [{color:'#020024',pos:0},{color:'#3a0ca3',pos:40},{color:'#4cc9f0',pos:100}] },
+  { name: '玫瑰金', stops: [{color:'#b76e79',pos:0},{color:'#e0a3a8',pos:50},{color:'#f7d4d9',pos:100}] },
+  { name: '薄荷',   stops: [{color:'#0f5132',pos:0},{color:'#2dd4a0',pos:50},{color:'#a7f3d0',pos:100}] },
+  { name: '柠檬',   stops: [{color:'#fde047',pos:0},{color:'#facc15',pos:50},{color:'#ca8a04',pos:100}] },
+  { name: '星空',   stops: [{color:'#0b0b2b',pos:0},{color:'#1b1b4b',pos:50},{color:'#5b4b8a',pos:100}] },
+  { name: '冰雪',   stops: [{color:'#8ec5fc',pos:0},{color:'#c2e9fb',pos:50},{color:'#ffffff',pos:100}] },
+  { name: '琥珀',   stops: [{color:'#7c2d12',pos:0},{color:'#c2410c',pos:50},{color:'#f59e0b',pos:100}] },
+];
+const strokeGradientPresets = [
+  { name: '黑→白',   stops: [{color:'#000000',pos:0},{color:'#555555',pos:50},{color:'#ffffff',pos:100}] },
+  { name: '白→黑',   stops: [{color:'#ffffff',pos:0},{color:'#888888',pos:50},{color:'#000000',pos:100}] },
+  { name: '红→蓝',   stops: [{color:'#ff3b3b',pos:0},{color:'#7c3aed',pos:100}] },
+  { name: '金边',     stops: [{color:'#a16207',pos:0},{color:'#facc15',pos:50},{color:'#fff8b0',pos:100}] },
+  { name: '冰蓝边',   stops: [{color:'#1e3a8a',pos:0},{color:'#38bdf8',pos:100}] },
+  { name: '紫红边',   stops: [{color:'#4a044e',pos:0},{color:'#be185d',pos:50},{color:'#f472b6',pos:100}] },
+  { name: '翠绿边',   stops: [{color:'#064e3b',pos:0},{color:'#10b981',pos:100}] },
+  { name: '橙焰边',   stops: [{color:'#431407',pos:0},{color:'#ea580c',pos:100}] },
+];
+let currentTab = 'richtext';
+let previewBg = 'dark';
+
+// ===== DOM Helpers =====
+const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+
+// ===== Color Utils =====
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const n = parseInt(hex, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function lerpColor(c1, c2, t) {
+  return {
+    r: Math.round(c1.r + (c2.r - c1.r) * t),
+    g: Math.round(c1.g + (c2.g - c1.g) * t),
+    b: Math.round(c1.b + (c2.b - c1.b) * t),
+  };
+}
+function gradientColorAt(stops, pos) {
+  // sort stops by position
+  const s = [...stops].sort((a, b) => a.pos - b.pos);
+  if (pos <= s[0].pos) return hexToRgb(s[0].color);
+  if (pos >= s[s.length - 1].pos) return hexToRgb(s[s.length - 1].color);
+  for (let i = 0; i < s.length - 1; i++) {
+    if (pos >= s[i].pos && pos <= s[i + 1].pos) {
+      const t = (pos - s[i].pos) / (s[i + 1].pos - s[i].pos);
+      return lerpColor(hexToRgb(s[i].color), hexToRgb(s[i + 1].color), t);
+    }
+  }
+  return hexToRgb(s[0].color);
+}
+
+// ===== Gradient Stops UI =====
+function applyPreset(presetStops, targetArray) {
+  targetArray.length = 0;
+  presetStops.forEach(s => targetArray.push({ color: s.color, pos: s.pos }));
+}
+
+// 将预设 stops 转为 linear-gradient CSS 字符串，用于直观预览色块
+function presetGradientCSS(stops) {
+  const parts = stops.map(s => `${s.color} ${s.pos}%`).join(', ');
+  return `linear-gradient(90deg, ${parts})`;
+}
+
+function renderGradientStops() {
+  const container = $('gradientStops');
+  container.innerHTML = '';
+  // Preset buttons row
+  const presetRow = document.createElement('div');
+  presetRow.className = 'preset-row';
+  presetRow.innerHTML = '<span class="preset-label">预设：</span>' +
+    gradientPresets.map((p, i) => `<button class="btn-preset" data-preset="${i}" title="${p.name}"><span class="preset-swatch" style="background:${presetGradientCSS(p.stops)}"></span>${p.name}</button>`).join('');
+  container.appendChild(presetRow);
+  gradientStops.forEach((stop, i) => {
+    const row = document.createElement('div');
+    row.className = 'gradient-stop';
+    row.innerHTML = `
+      <input type="color" value="${stop.color}" data-i="${i}" class="stop-color" />
+      <input type="range" min="0" max="100" value="${stop.pos}" data-i="${i}" class="stop-pos-slider" />
+      <span class="stop-pos">${stop.pos}%</span>
+      <button data-i="${i}" class="stop-remove">×</button>
+    `;
+    container.appendChild(row);
+  });
+
+  // Bind events
+  $$('.stop-color').forEach(el => {
+    el.addEventListener('input', e => {
+      gradientStops[+e.target.dataset.i].color = e.target.value;
+      update();
+    });
+  });
+  $$('.stop-pos-slider').forEach(el => {
+    el.addEventListener('input', e => {
+      gradientStops[+e.target.dataset.i].pos = +e.target.value;
+      e.target.nextElementSibling.textContent = e.target.value + '%';
+      update();
+    });
+  });
+  $$('.stop-remove').forEach(el => {
+    el.addEventListener('click', e => {
+      if (gradientStops.length <= 2) { showToast('至少保留 2 个色标'); return; }
+      gradientStops.splice(+e.target.dataset.i, 1);
+      renderGradientStops();
+      update();
+    });
+  });
+  $$('.btn-preset').forEach(el => {
+    el.addEventListener('click', e => {
+      applyPreset(gradientPresets[+e.target.dataset.preset].stops, gradientStops);
+      renderGradientStops();
+      update();
+    });
+  });
+}
+
+$('addStopBtn').addEventListener('click', () => {
+  if (gradientStops.length >= 8) { showToast('最多 8 个色标'); return; }
+  gradientStops.push({ color: '#ffffff', pos: 50 });
+  renderGradientStops();
+  update();
+});
+
+// ===== Stroke Gradient Stops UI =====
+function renderStrokeGradientStops() {
+  const container = $('strokeGradientStops');
+  if (!container) return;
+  container.innerHTML = '';
+  const presetRow = document.createElement('div');
+  presetRow.className = 'preset-row';
+  presetRow.innerHTML = '<span class="preset-label">预设：</span>' +
+    strokeGradientPresets.map((p, i) => `<button class="btn-preset" data-spreset="${i}" title="${p.name}"><span class="preset-swatch" style="background:${presetGradientCSS(p.stops)}"></span>${p.name}</button>`).join('');
+  container.appendChild(presetRow);
+  strokeGradientStops.forEach((stop, i) => {
+    const row = document.createElement('div');
+    row.className = 'gradient-stop';
+    row.innerHTML = `
+      <input type="color" value="${stop.color}" data-i="${i}" class="stroke-stop-color" />
+      <input type="range" min="0" max="100" value="${stop.pos}" data-i="${i}" class="stroke-stop-pos" />
+      <span class="stop-pos">${stop.pos}%</span>
+      <button data-i="${i}" class="stroke-stop-remove" ${strokeGradientStops.length<=2?'disabled':''} style="${strokeGradientStops.length<=2?'opacity:0.4;cursor:not-allowed;':''}">×</button>
+    `;
+    container.appendChild(row);
+  });
+
+  $$('.stroke-stop-color').forEach(el => {
+    el.addEventListener('input', e => {
+      strokeGradientStops[+e.target.dataset.i].color = e.target.value;
+      update();
+    });
+  });
+  $$('.stroke-stop-pos').forEach(el => {
+    el.addEventListener('input', e => {
+      strokeGradientStops[+e.target.dataset.i].pos = +e.target.value;
+      e.target.nextElementSibling.textContent = e.target.value + '%';
+      update();
+    });
+  });
+  $$('.stroke-stop-remove').forEach(el => {
+    el.addEventListener('click', e => {
+      if (strokeGradientStops.length <= 2) return;
+      strokeGradientStops.splice(+e.target.dataset.i, 1);
+      renderStrokeGradientStops();
+      update();
+    });
+  });
+  $$('.btn-preset[data-spreset]').forEach(el => {
+    el.addEventListener('click', e => {
+      applyPreset(strokeGradientPresets[+e.target.dataset.spreset].stops, strokeGradientStops);
+      renderStrokeGradientStops();
+      update();
+    });
+  });
+}
+
+$('addStrokeStopBtn').addEventListener('click', () => {
+  if (strokeGradientStops.length >= 8) { showToast('最多 8 个色标'); return; }
+  strokeGradientStops.push({ color: '#ffffff', pos: 50 });
+  renderStrokeGradientStops();
+  update();
+});
+
+// Toggle stroke gradient panel visibility
+$('enableStrokeGradient').addEventListener('change', e => {
+  const panel = $('strokeGradientPanel');
+  panel.style.display = e.target.checked ? '' : 'none';
+  update();
+});
+
+
+
+
+// ===== Build RichText =====
+function buildRichText() {
+  const text = $('baseText').value || 'Hello Roblox!';
+  const enableGrad = $('enableGradient').checked;
+  const enableStroke = $('enableStroke').checked;
+  const strokeColor = $('strokeColor').value;
+  const strokeThickness = $('strokeThickness').value;
+  const strokeTransp = $('strokeTransparency').value;
+  const strokeJoins = $('strokeJoins').value;
+  const strokeGrad = $('enableStrokeGradient').checked;
+  const baseFont = $('baseFont').value;
+  const baseFontIdRaw = $('baseFontId').value.trim();
+  // Parse font asset ID: accept "rbxassetid://1234", "1234", or empty
+  let baseFontId = '';
+  if (baseFontIdRaw) {
+    const match = baseFontIdRaw.match(/(\d+)/);
+    if (match) baseFontId = 'rbxassetid://' + match[1];
+  }
+  const baseSize = $('baseSize').value;
+  const baseWeight = $('baseWeight').value;
+  const baseBold = $('baseBold').checked;
+  const baseItalic = $('baseItalic').checked;
+  const baseUnderline = $('baseUnderline').checked;
+  const baseStrikethrough = $('baseStrikethrough').checked;
+  const baseUppercase = $('baseUppercase').checked;
+
+  // Build base style attributes
+  // 使用 face="字体显示名" 格式（Roblox RichText 标准字体属性，需用带空格的显示名）
+  let baseAttrs = [];
+  if (baseFontId) {
+    // 用户手动填入了 Asset ID，使用 family 指向资源
+    baseAttrs.push(`family="${baseFontId}"`);
+  } else if (baseFont) {
+    // 使用 face="字体显示名" 格式（如 "Source Sans Pro"）
+    const displayName = fontDisplayName[baseFont] || baseFont;
+    baseAttrs.push(`face="${displayName}"`);
+  }
+  if (baseSize) baseAttrs.push(`size="${baseSize}"`);
+  if (baseWeight) baseAttrs.push(`weight="${baseWeight}"`);
+
+  // Single text with gradient
+  if (enableGrad) {
+    let result = '';
+    const chars = text.split('');
+    chars.forEach((ch, i) => {
+      const pos = chars.length === 1 ? 50 : (i / (chars.length - 1)) * 100;
+      const c = gradientColorAt(gradientStops, pos);
+      const colorStr = `rgb(${c.r},${c.g},${c.b})`;
+
+      let fontAttrs = [...baseAttrs];
+      fontAttrs.push(`color="${colorStr}"`);
+
+      let openTags = '';
+      let closeTags = '';
+
+      if (fontAttrs.length > 0) {
+        openTags += `<font ${fontAttrs.join(' ')}>`;
+        closeTags = `</font>` + closeTags;
+      }
+
+      if (enableStroke) {
+        let strokeAttrs = [];
+        if (strokeGrad && strokeGradientStops.length >= 2) {
+          // Use independent stroke gradient stops
+          const sc = gradientColorAt(strokeGradientStops, pos);
+          strokeAttrs.push(`color="rgb(${sc.r},${sc.g},${sc.b})"`);
+        } else if (strokeGrad) {
+          // Fallback to text gradient
+          const sc = gradientColorAt(gradientStops, pos);
+          strokeAttrs.push(`color="rgb(${sc.r},${sc.g},${sc.b})"`);
+        } else {
+          strokeAttrs.push(`color="${strokeColor}"`);
+        }
+        strokeAttrs.push(`thickness="${strokeThickness}"`);
+        if (strokeTransp > 0) strokeAttrs.push(`transparency="${strokeTransp}"`);
+        if (strokeJoins !== 'round') strokeAttrs.push(`joins="${strokeJoins}"`);
+        openTags += `<stroke ${strokeAttrs.join(' ')}>`;
+        closeTags = `</stroke>` + closeTags;
+      }
+
+      if (baseBold) { openTags += '<b>'; closeTags = '</b>' + closeTags; }
+      if (baseItalic) { openTags += '<i>'; closeTags = '</i>' + closeTags; }
+      if (baseUnderline) { openTags += '<u>'; closeTags = '</u>' + closeTags; }
+      if (baseUppercase) { openTags += '<uppercase>'; closeTags = '</uppercase>' + closeTags; }
+      if (baseStrikethrough) { openTags += '<s>'; closeTags = '</s>' + closeTags; }
+
+      // Escape special chars
+      let char = ch;
+      if (char === ' ') char = '&nbsp;';
+      else if (char === '<') char = '&lt;';
+      else if (char === '>') char = '&gt;';
+      else if (char === '&') char = '&amp;';
+      else if (char === '"') char = '&quot;';
+
+      result += openTags + char + closeTags;
+    });
+    return result;
+  }
+
+  // No gradient, simple single style
+  let fontAttrs = [...baseAttrs];
+  // Use first gradient stop as solid color
+  const firstColor = gradientStops[0].color;
+  fontAttrs.push(`color="${firstColor}"`);
+
+  let openTags = '';
+  let closeTags = '';
+
+  if (fontAttrs.length > 0) {
+    openTags += `<font ${fontAttrs.join(' ')}>`;
+    closeTags = `</font>` + closeTags;
+  }
+
+  if (enableStroke) {
+    let strokeAttrs = [];
+    strokeAttrs.push(`color="${strokeColor}"`);
+    strokeAttrs.push(`thickness="${strokeThickness}"`);
+    if (strokeTransp > 0) strokeAttrs.push(`transparency="${strokeTransp}"`);
+    if (strokeJoins !== 'round') strokeAttrs.push(`joins="${strokeJoins}"`);
+    openTags += `<stroke ${strokeAttrs.join(' ')}>`;
+    closeTags = `</stroke>` + closeTags;
+  }
+
+  if (baseBold) { openTags += '<b>'; closeTags = '</b>' + closeTags; }
+  if (baseItalic) { openTags += '<i>'; closeTags = '</i>' + closeTags; }
+  if (baseUnderline) { openTags += '<u>'; closeTags = '</u>' + closeTags; }
+  if (baseUppercase) { openTags += '<uppercase>'; closeTags = '</uppercase>' + closeTags; }
+  if (baseStrikethrough) { openTags += '<s>'; closeTags = '</s>' + closeTags; }
+
+  // Replace spaces with &nbsp; to preserve them in RichText
+  const safeText = text.replace(/ /g, '&nbsp;');
+  return openTags + safeText + closeTags;
+}
+
+// ===== Build Lua Script =====
+function buildLua() {
+  const richText = buildRichText();
+  const fontName = $('baseFont').value;
+  const fontIdRaw = $('baseFontId').value.trim();
+  let fontId = '';
+  if (fontIdRaw) {
+    const match = fontIdRaw.match(/(\d+)/);
+    if (match) fontId = match[1];
+  }
+
+  let fontSetup = '';
+  if (fontId) {
+    // 使用 Asset ID
+    fontSetup = `textLabel.FontFace = Font.fromId(${fontId})`;
+  } else if (fontName) {
+    // 使用 Font.fromName("字体显示名") 格式，需用带空格的显示名
+    const displayName = fontDisplayName[fontName] || fontName;
+    fontSetup = `textLabel.FontFace = Font.fromName("${displayName}")`;
+  } else {
+    fontSetup = `-- 未选择字体，使用默认字体`;
+  }
+
+  return `-- 将此脚本放入 TextLabel 的 LocalScript 中
+local textLabel = script.Parent
+
+${fontSetup}
+
+-- ⚠️ 字体修复：先关闭再开启 RichText 强制刷新字体渲染
+textLabel.RichText = false
+textLabel.RichText = true
+
+textLabel.Text = "${richText.replace(/"/g, '\\"')}"`;
+}
+
+// ===== Build Lua with UIStroke Gradient =====
+function buildLuaGradient() {
+  const text = $('baseText').value || 'Hello Roblox!';
+  const useStrokeGrad = $('enableStrokeGradient').checked;
+  const fontName = $('baseFont').value;
+  const fontIdRaw = $('baseFontId').value.trim();
+  let fontId = '';
+  if (fontIdRaw) {
+    const match = fontIdRaw.match(/(\d+)/);
+    if (match) fontId = match[1];
+  }
+
+  // Text gradient stops
+  const textStops = gradientStops.map(s => `ColorSequenceKeypoint.new(${(s.pos/100).toFixed(2)}, Color3.fromRGB(${hexToRgb(s.color).r}, ${hexToRgb(s.color).g}, ${hexToRgb(s.color).b}))`).join(',\n    ');
+
+  // Stroke gradient stops — use independent stroke gradient if enabled, else fallback to text gradient
+  let strokeStopsStr, strokeGradEnabled;
+  if (useStrokeGrad && window.strokeGradientStops && strokeGradientStops.length >= 2) {
+    strokeStopsStr = strokeGradientStops.map(s => `ColorSequenceKeypoint.new(${(s.pos/100).toFixed(2)}, Color3.fromRGB(${hexToRgb(s.color).r}, ${hexToRgb(s.color).g}, ${hexToRgb(s.color).b}))`).join(',\n    ');
+    strokeGradEnabled = true;
+  } else {
+    strokeStopsStr = textStops;
+    strokeGradEnabled = false;
+  }
+
+  const strokeColor = $('strokeColor').value;
+  const strokeThickness = $('strokeThickness').value;
+
+  // Font setup — 使用 Font.fromName("字体显示名") 格式
+  let fontSetup;
+  if (fontId) {
+    fontSetup = `textLabel.FontFace = Font.fromId(${fontId})`;
+  } else if (fontName) {
+    const displayName = fontDisplayName[fontName] || fontName;
+    fontSetup = `textLabel.FontFace = Font.fromName("${displayName}")`;
+  } else {
+    fontSetup = `textLabel.FontFace = Font.fromName("Source Sans Pro")`;
+  }
+
+  return `-- 使用 UIStroke + UIGradient 实现渐变描边文字
+-- 将此脚本放入 TextLabel 的 LocalScript 中
+
+local textLabel = script.Parent
+
+-- 设置字体${fontId ? '（使用 Asset ID）' : ''}
+${fontSetup}
+textLabel.TextSize = ${$('baseSize').value || 36}
+textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+-- ⚠️ 字体修复：先关闭再开启 RichText 强制刷新字体渲染
+textLabel.RichText = false
+textLabel.RichText = true
+
+textLabel.Text = ${JSON.stringify(text)}
+
+-- 添加 UIStroke（描边）
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(${hexToRgb(strokeColor).r}, ${hexToRgb(strokeColor).g}, ${hexToRgb(strokeColor).b})
+stroke.Thickness = ${strokeThickness}
+stroke.Transparency = ${$('strokeTransparency').value}
+stroke.LineJoinMode = Enum.LineJoinMode.${$('strokeJoins').value === 'round' ? 'Round' : $('strokeJoins').value === 'bevel' ? 'Bevel' : 'Miter'}
+stroke.Parent = textLabel
+
+-- 添加 UIGradient 实现文字渐变
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new({
+    ${textStops}
+})
+gradient.Rotation = 90
+gradient.Parent = textLabel
+
+${strokeGradEnabled ? `-- 为描边添加独立渐变（使用 UIGradient 作用于 UIStroke）
+local strokeGradient = Instance.new("UIGradient")
+strokeGradient.Color = ColorSequence.new({
+    ${strokeStopsStr}
+})
+strokeGradient.Rotation = 90
+strokeGradient.Parent = stroke` : `-- 描边使用纯色（未启用描边渐变）
+-- 如需描边渐变，请在网页中勾选"启用描边渐变"`}`;
+}
+
+// ===== Preview Rendering =====
+let previewZoom = 1; // zoom level for preview
+
+function updatePreview() {
+  const text = $('baseText').value || 'Hello Roblox!';
+  const enableGrad = $('enableGradient').checked;
+  const enableStroke = $('enableStroke').checked;
+  const strokeColor = $('strokeColor').value;
+  const strokeThicknessRaw = +$('strokeThickness').value || 2;
+  const strokeThickness = Math.max(0.5, Math.min(6, strokeThicknessRaw));
+  const baseBold = $('baseBold').checked;
+  const baseItalic = $('baseItalic').checked;
+  const baseUnderline = $('baseUnderline').checked;
+  const baseStrikethrough = $('baseStrikethrough').checked;
+  const baseUppercase = $('baseUppercase').checked;
+  const useStrokeGrad = $('enableStrokeGradient').checked;
+  const baseSize = +$('baseSize').value || 36;
+  const baseFont = $('baseFont').value;
+
+  const box = $('previewText');
+
+  // ---- Build per-character DOM for accurate gradient preview ----
+  box.innerHTML = '';
+  box.style.fontWeight = baseBold ? 'bold' : 'normal';
+  box.style.fontStyle = baseItalic ? 'italic' : 'normal';
+  box.style.fontSize = (baseSize * previewZoom * 0.0625) + 'rem'; // px→rem approx
+  box.style.textTransform = baseUppercase ? 'uppercase' : 'none';
+
+  // Combine underline + strikethrough
+  let decor = 'none';
+  if (baseUnderline && baseStrikethrough) decor = 'underline line-through';
+  else if (baseUnderline) decor = 'underline';
+  else if (baseStrikethrough) decor = 'line-through';
+  box.style.textDecoration = decor;
+
+  // Set font family mapping (best-effort web fallback for Roblox fonts)
+  // All fonts are loaded from Google Fonts via <link> in <head>
+  const fontMap = {
+    'ComicNeueAngular': '"Comic Neue", "Comic Sans MS", cursive',
+    'Inconsolata': 'Inconsolata, monospace',
+    'Balthazar': 'Cinzel, "Times New Roman", serif',
+    'HighwayGothic': 'Oswald, "Arial Narrow", sans-serif',
+    'Zekton': '"Orbitron", "Trebuchet MS", sans-serif',
+    'SourceSansPro': '"Source Sans Pro", "Segoe UI", sans-serif',
+    'Arimo': 'Arimo, Arial, sans-serif',
+    'AccanthisADFStd': '"EB Garamond", "Bodoni Moda", serif',
+    'Guru': '"EB Garamond", Georgia, serif',
+    'Montserrat': 'Montserrat, sans-serif',
+    'Michroma': 'Michroma, sans-serif',
+    'Jura': 'Jura, sans-serif',
+    'LuckiestGuy': '"Luckiest Guy", cursive',
+    'RomanAntique': 'Cinzel, "Times New Roman", serif',
+    'Bangers': 'Bangers, cursive',
+    'Creepster': 'Creepster, cursive',
+    'DenkOne': '"Denk One", "Trebuchet MS", sans-serif',
+    'Fondamento': 'Fondamento, cursive',
+    'FredokaOne': 'Fredoka, sans-serif',
+    'Kalam': 'Kalam, cursive',
+    'Merriweather': 'Merriweather, serif',
+    'Nunito': 'Nunito, sans-serif',
+    'Oswald': 'Oswald, sans-serif',
+    'PatrickHand': '"Patrick Hand", cursive',
+    'PermanentMarker': '"Permanent Marker", cursive',
+    'Roboto': 'Roboto, sans-serif',
+    'RobotoMono': '"Roboto Mono", monospace',
+    'SpecialElite': '"Special Elite", monospace',
+    'TitilliumWeb': '"Titillium Web", sans-serif',
+    'Ubuntu': 'Ubuntu, sans-serif',
+    'AmaticSC': '"Amatic SC", cursive',
+    'PressStart2P': '"Press Start 2P", monospace',
+    'IndieFlower': '"Indie Flower", cursive',
+    'JosefinSans': '"Josefin Sans", sans-serif',
+    'GrenzeGotisch': '"Grenze Gotisch", "Times New Roman", serif',
+    'Sarpanch': 'Sarpanch, sans-serif',
+    'RobotoCondensed': '"Roboto Condensed", sans-serif',
+    'LegacyArial': 'Arial, "Segoe UI", sans-serif',
+    'BuilderSans': 'Roboto, "Segoe UI", sans-serif',
+    'BuilderMono': '"Roboto Mono", monospace',
+    'BuilderExtended': 'Oswald, "Arial Narrow", sans-serif',
+  };
+  // Use the mapped font; fall back through the chain so missing fonts still look reasonable
+  box.style.fontFamily = fontMap[baseFont] || '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+  box.dataset.resolvedFont = box.style.fontFamily;
+
+  const chars = text.split('');
+  const t = +$('strokeTransparency').value || 0;
+  const alpha = Math.max(0, Math.min(1, 1 - t));
+
+  chars.forEach((ch, i) => {
+    const span = document.createElement('span');
+    span.className = 'ch';
+
+    // Handle spaces
+    if (ch === ' ') {
+      span.innerHTML = '&nbsp;';
+    } else {
+      span.textContent = ch;
+    }
+
+    // Color: gradient or solid
+    if (enableGrad && gradientStops.length >= 2) {
+      const pos = chars.length === 1 ? 50 : (i / (chars.length - 1)) * 100;
+      const c = gradientColorAt(gradientStops, pos);
+      span.style.color = `rgb(${c.r},${c.g},${c.b})`;
+    } else {
+      span.style.color = gradientStops[0] ? gradientStops[0].color : '#ffffff';
+    }
+
+    // Stroke: per-character gradient or solid
+    if (enableStroke && strokeThickness > 0) {
+      const w = strokeThickness * 0.75 * previewZoom;
+      let scR, scG, scB;
+      if (useStrokeGrad && strokeGradientStops.length >= 2) {
+        const pos = chars.length === 1 ? 50 : (i / (chars.length - 1)) * 100;
+        const sc = gradientColorAt(strokeGradientStops, pos);
+        scR = sc.r; scG = sc.g; scB = sc.b;
+      } else {
+        const sc = hexToRgb(strokeColor);
+        scR = sc.r; scG = sc.g; scB = sc.b;
+      }
+      // 4-direction text-shadow for stroke effect
+      const scStr = `rgba(${scR},${scG},${scB},${alpha})`;
+      span.style.textShadow = `
+        ${w}px 0 0 ${scStr},
+        -${w}px 0 0 ${scStr},
+        0 ${w}px 0 ${scStr},
+        0 -${w}px 0 ${scStr},
+        ${w*0.7}px ${w*0.7}px 0 ${scStr},
+        -${w*0.7}px ${w*0.7}px 0 ${scStr},
+        ${w*0.7}px -${w*0.7}px 0 ${scStr},
+        -${w*0.7}px -${w*0.7}px 0 ${scStr}
+      `;
+    } else {
+      span.style.textShadow = 'none';
+    }
+
+    box.appendChild(span);
+  });
+
+  // ---- Preview Info Bar (char count + warnings) ----
+  const infoBar = $('previewInfo');
+  const totalChars = text.length;
+  let infoHTML = `<span class="info-chip">📏 字符数: ${totalChars}</span>`;
+  infoHTML += `<span class="info-chip">🔤 字体: ${fontDisplayName[baseFont] || baseFont || '默认'}</span>`;
+  if (enableGrad) infoHTML += `<span class="info-chip">🌈 渐变: ${gradientStops.length} 色标</span>`;
+  if (enableStroke) infoHTML += `<span class="info-chip">✏️ 描边: ${strokeThicknessRaw}px</span>`;
+
+  // Performance warnings
+  if (totalChars > 50) {
+    infoHTML += `<span class="info-chip warn">⚠️ 字符较多，Roblox 渲染可能卡顿</span>`;
+  }
+  if (totalChars > 100) {
+    infoHTML += `<span class="info-chip error">🚨 超过100字符，强烈建议减少</span>`;
+  }
+  if (enableStroke && strokeThicknessRaw > 5) {
+    infoHTML += `<span class="info-chip warn">⚠️ 描边过粗可能影响可读性</span>`;
+  }
+  infoBar.innerHTML = infoHTML;
+
+  // ---- Font Preview Strip ----
+  updateFontPreviewStrip(baseFont, baseBold, baseItalic, baseSize);
+}
+
+// Font preview strip — show how current text looks in various fonts
+function updateFontPreviewStrip(currentFont, bold, italic, size) {
+  const strip = $('fontPreviewStrip');
+  if (!strip) return;
+  const sampleText = ($('baseText').value || 'Hello Roblox!').substring(0, 16);
+  const fonts = ['SourceSansPro', 'Roboto', 'Montserrat', 'Bangers', 'LuckiestGuy', 'Creepster', 'PressStart2P', 'AmaticSC'];
+  const fontMap = {
+    'SourceSansPro': '"Source Sans Pro", "Segoe UI", sans-serif',
+    'Roboto': 'Roboto, sans-serif',
+    'Montserrat': 'Montserrat, sans-serif',
+    'Bangers': 'Bangers, cursive',
+    'LuckiestGuy': '"Luckiest Guy", cursive',
+    'Creepster': 'Creepster, cursive',
+    'PressStart2P': '"Press Start 2P", monospace',
+    'AmaticSC': '"Amatic SC", cursive',
+  };
+  let html = `<span class="fp-label">字体对比:</span>`;
+  fonts.forEach(f => {
+    const isActive = (f === currentFont);
+    html += `<span class="fp-sample${isActive ? ' active' : ''}" style="font-family:${fontMap[f]};font-size:${Math.max(12, size*0.4)}px;font-weight:${bold?'bold':'normal'};font-style:${italic?'italic':'normal'};" title="${f}">${sampleText}</span>`;
+  });
+  strip.innerHTML = html;
+}
+
+// ===== Preview Background =====
+function setPreviewBg(bg) {
+  previewBg = bg;
+  const box = $('previewBox');
+  box.style.background = bg === 'dark' ? '#1a1a2e' : bg === 'light' ? '#ffffff' : 'linear-gradient(135deg, #eaf4ff, #d6eaff)';
+  // Adjust default text color for light / game (light-blue) bg
+  const textEl = $('previewText');
+  if (bg === 'light' || bg === 'game') {
+    textEl.style.color = '#1f2d3d';
+  }
+  $$('.preview-bg-toggle button').forEach(b => b.classList.toggle('active', b.dataset.bg === bg));
+}
+$$('.preview-bg-toggle button').forEach(b => {
+  b.addEventListener('click', () => setPreviewBg(b.dataset.bg));
+});
+
+// ===== Preview Zoom Controls =====
+function addZoomControls() {
+  const box = $('previewBox');
+  // Check if already added
+  if (box.querySelector('.preview-zoom')) return;
+  const zoomDiv = document.createElement('div');
+  zoomDiv.className = 'preview-zoom';
+  zoomDiv.innerHTML = `
+    <button data-zoom="out" title="缩小">−</button>
+    <button data-zoom="reset" title="重置">⟳</button>
+    <button data-zoom="in" title="放大">+</button>
+  `;
+  box.appendChild(zoomDiv);
+  zoomDiv.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.zoom === 'in') previewZoom = Math.min(2, previewZoom + 0.1);
+      else if (btn.dataset.zoom === 'out') previewZoom = Math.max(0.5, previewZoom - 0.1);
+      else previewZoom = 1;
+      update();
+    });
+  });
+}
+addZoomControls();
+
+// ===== Output Rendering =====
+function updateOutput() {
+  let code = '';
+  if (currentTab === 'richtext') code = buildRichText();
+  else if (currentTab === 'lua') code = buildLua();
+  else if (currentTab === 'luagradient') code = buildLuaGradient();
+
+  $('codeContent').textContent = code;
+}
+
+function update() {
+  updatePreview();
+  updateOutput();
+}
+
+// ===== Tab Switching =====
+$$('.output-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.output-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentTab = tab.dataset.tab;
+    updateOutput();
+  });
+});
+
+// ===== Copy =====
+$('copyBtn').addEventListener('click', () => {
+  const text = $('codeContent').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = $('copyBtn');
+    btn.textContent = '✓ 已复制';
+    btn.classList.add('copied');
+    showToast('已复制到剪贴板!');
+    setTimeout(() => {
+      btn.textContent = '复制';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+});
+
+// ===== Toast =====
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ===== Bind all inputs =====
+const bindIds = [
+  'baseText','baseFont','baseFontId','baseSize','baseWeight','baseBold','baseItalic',
+  'baseUnderline','baseUppercase','baseStrikethrough','enableGradient','enableStroke',
+  'strokeColor','strokeColorHex','strokeThickness','strokeTransparency',
+  'strokeJoins','enableStrokeGradient'
+];
+bindIds.forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  const evt = el.type === 'checkbox' ? 'change' : 'input';
+  el.addEventListener(evt, () => {
+    if (id === 'strokeTransparency') $('strokeTranspVal').textContent = el.value;
+    if (id === 'strokeColor') $('strokeColorHex').value = el.value;
+    if (id === 'strokeColorHex') {
+      const v = el.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) $('strokeColor').value = v;
+    }
+    update();
+  });
+});
+
+// ===== Init =====
+renderGradientStops();
+renderStrokeGradientStops();
+// Set initial stroke gradient panel visibility
+$('strokeGradientPanel').style.display = $('enableStrokeGradient').checked ? '' : 'none';
+setPreviewBg('dark');
+
+// Wait for Google Fonts to finish loading before first preview render,
+// so the correct font is visible immediately instead of the fallback.
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    update();
+  }).catch(() => {
+    update();
+  });
+}
+update();
+
+// ===== Save / Load Module =====
+const SAVE_KEY = 'roblox_rt_saves';   // 命名保存列表 [{name,state,savedAt}]
+const LAST_KEY = 'roblox_rt_last';    // 最近一次自动保存（用于"恢复上次"）
+const SAVE_VERSION = 1;
+
+function collectState() {
+  // 序列化当前所有可调状态
+  return {
+    v: SAVE_VERSION,
+    base: {
+      text: $('baseText').value,
+      font: $('baseFont').value,
+      fontId: $('baseFontId').value,
+      weight: $('baseWeight').value,
+      size: $('baseSize').value,
+      bold: $('baseBold').checked,
+      italic: $('baseItalic').checked,
+      underline: $('baseUnderline').checked,
+      uppercase: $('baseUppercase').checked,
+      strikethrough: $('baseStrikethrough').checked,
+      enableGradient: $('enableGradient').checked,
+      enableStroke: $('enableStroke').checked,
+      strokeColor: $('strokeColor').value,
+      strokeThickness: $('strokeThickness').value,
+      strokeTransparency: $('strokeTransparency').value,
+      strokeJoins: $('strokeJoins').value,
+      enableStrokeGradient: $('enableStrokeGradient').checked,
+    },
+    gradientStops: gradientStops.map(s => ({ color: s.color, pos: s.pos })),
+    strokeGradientStops: strokeGradientStops.map(s => ({ color: s.color, pos: s.pos })),
+    ui: { tab: currentTab, previewBg: previewBg },
+  };
+}
+
+function applyState(state) {
+  if (!state || typeof state !== 'object') return;
+  const b = state.base || {};
+  if ('text' in b) $('baseText').value = b.text || '';
+  if ('font' in b) $('baseFont').value = b.font || '';
+  if ('fontId' in b) $('baseFontId').value = b.fontId || '';
+  if ('weight' in b) $('baseWeight').value = b.weight || '';
+  if ('size' in b) $('baseSize').value = b.size || '36';
+  if ('bold' in b) $('baseBold').checked = !!b.bold;
+  if ('italic' in b) $('baseItalic').checked = !!b.italic;
+  if ('underline' in b) $('baseUnderline').checked = !!b.underline;
+  if ('uppercase' in b) $('baseUppercase').checked = !!b.uppercase;
+  if ('strikethrough' in b) $('baseStrikethrough').checked = !!b.strikethrough;
+  if ('enableGradient' in b) $('enableGradient').checked = !!b.enableGradient;
+  if ('enableStroke' in b) $('enableStroke').checked = !!b.enableStroke;
+  if ('strokeColor' in b) { $('strokeColor').value = b.strokeColor || '#000000'; $('strokeColorHex').value = b.strokeColor || '#000000'; }
+  if ('strokeThickness' in b) $('strokeThickness').value = b.strokeThickness || '2';
+  if ('strokeTransparency' in b) { $('strokeTransparency').value = b.strokeTransparency || '0'; $('strokeTranspVal').textContent = b.strokeTransparency || '0'; }
+  if ('strokeJoins' in b) $('strokeJoins').value = b.strokeJoins || 'round';
+  if ('enableStrokeGradient' in b) $('enableStrokeGradient').checked = !!b.enableStrokeGradient;
+
+  if (Array.isArray(state.gradientStops) && state.gradientStops.length >= 2) {
+    gradientStops.length = 0;
+    state.gradientStops.forEach(s => gradientStops.push({ color: s.color, pos: s.pos }));
+  }
+  if (Array.isArray(state.strokeGradientStops) && state.strokeGradientStops.length >= 2) {
+    strokeGradientStops.length = 0;
+    state.strokeGradientStops.forEach(s => strokeGradientStops.push({ color: s.color, pos: s.pos }));
+  }
+  renderGradientStops();
+  renderStrokeGradientStops();
+  $('strokeGradientPanel').style.display = $('enableStrokeGradient').checked ? '' : 'none';
+
+  if (state.ui) {
+    if (state.ui.tab) {
+      currentTab = state.ui.tab;
+      document.querySelectorAll('.output-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === currentTab);
+      });
+      updateOutput();
+    }
+    if (state.ui.previewBg) setPreviewBg(state.ui.previewBg);
+  }
+  update();
+}
+
+function getSaves() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || []; }
+  catch (e) { return []; }
+}
+function setSaves(list) { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); }
+
+function autoSaveLast() {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify(collectState())); } catch (e) {}
+}
+
+function renderSaveList() {
+  const box = $('saveList');
+  const list = getSaves();
+  if (list.length === 0) { box.innerHTML = '<div class="empty-tip">暂无已保存的配置，先调整好设置后点击「保存到本地」</div>'; return; }
+  box.innerHTML = '';
+  list.slice().reverse().forEach((item, idx) => {
+    const realIdx = list.length - 1 - idx;
+    const div = document.createElement('div');
+    div.className = 'save-item';
+    const date = item.savedAt ? new Date(item.savedAt).toLocaleString('zh-CN', { hour12: false }) : '';
+    div.innerHTML = `<span class="save-name" title="${escAttr(item.name)}">${escText(item.name)}</span>` +
+                    `<span class="save-time">${escText(date)}</span>` +
+                    `<button class="btn-mini btn-load" data-idx="${realIdx}">加载</button>` +
+                    `<button class="btn-mini btn-del" data-idx="${realIdx}">删除</button>`;
+    box.appendChild(div);
+  });
+  box.querySelectorAll('.btn-load').forEach(b => b.addEventListener('click', () => {
+    const item = getSaves()[+b.dataset.idx]; if (item) { applyState(item.state); showToast('已加载：' + item.name); }
+  }));
+  box.querySelectorAll('.btn-del').forEach(b => b.addEventListener('click', () => {
+    const list = getSaves(); const idx = +b.dataset.idx;
+    const name = list[idx] ? list[idx].name : '';
+    list.splice(idx, 1); setSaves(list); renderSaveList(); showToast('已删除：' + name);
+  }));
+}
+function escText(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+function escAttr(s){ return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+$('saveBtn').addEventListener('click', () => {
+  const name = ($('saveName').value || '').trim() || ('未命名配置 ' + new Date().toLocaleString('zh-CN',{hour12:false}));
+  const list = getSaves();
+  list.push({ name: name, state: collectState(), savedAt: Date.now() });
+  setSaves(list); autoSaveLast();
+  $('saveName').value = '';
+  renderSaveList(); showToast('已保存：' + name);
+});
+
+$('exportBtn').addEventListener('click', () => {
+  const state = collectState();
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fname = (($('saveName').value || 'roblox-richtext-config').trim().replace(/[^\w\-一-龥]/g,'_')) + '.json';
+  a.href = url; a.download = fname; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url); showToast('已导出配置文件');
+});
+
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const state = JSON.parse(reader.result); applyState(state); autoSaveLast();
+      showToast('已从文件导入并加载');
+    } catch (err) { showToast('导入失败：文件格式错误'); }
+  };
+  reader.readAsText(file); e.target.value = '';
+});
+
+$('restoreLastBtn').addEventListener('click', () => {
+  try {
+    const raw = localStorage.getItem(LAST_KEY); if (!raw) { showToast('没有可恢复的上次自动保存'); return; }
+    applyState(JSON.parse(raw)); showToast('已恢复上次自动保存');
+  } catch (e) { showToast('恢复失败'); }
+});
+
+// 每次预览更新后静默自动保存"上次"
+const _origUpdate = update;
+update = function() { _origUpdate(); autoSaveLast(); };
+
+renderSaveList();
+</script>
+
+</body>
+</html>
